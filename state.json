@@ -64,7 +64,7 @@
       "assignees": [],
       "comment_claimed_by": "shafik",
       "created_at": "2026-01-14T12:08:19Z",
-      "days_idle": 60,
+      "days_idle": 61,
       "labels": [
         "clang:frontend",
         "confirmed",
@@ -946,7 +946,7 @@
       ],
       "comment_claimed_by": "ErickTejaxun",
       "created_at": "2026-09-29T15:11:17Z",
-      "days_idle": 59,
+      "days_idle": 60,
       "labels": [
         "flang:frontend"
       ],
@@ -1148,7 +1148,7 @@
       ],
       "comment_claimed_by": "Wael-06",
       "created_at": "2026-10-28T14:59:45Z",
-      "days_idle": 30,
+      "days_idle": 31,
       "labels": [
         "backend:AMDGPU",
         "llvm:globalisel"
@@ -1167,7 +1167,7 @@
       ],
       "comment_claimed_by": "Wael-06",
       "created_at": "2026-10-28T15:07:30Z",
-      "days_idle": 30,
+      "days_idle": 31,
       "labels": [
         "backend:AMDGPU",
         "llvm:globalisel"
@@ -1389,7 +1389,7 @@
       "assignees": [],
       "comment_claimed_by": "llvmorg-github-actions",
       "created_at": "2026-10-28T17:50:14Z",
-      "days_idle": 30,
+      "days_idle": 31,
       "labels": [
         "backend:AMDGPU",
         "llvm:globalisel"
@@ -1704,5 +1704,5 @@
       "url": "https://github.com/llvm/llvm-project/issues/246669"
     }
   },
-  "last_scan": "2026-11-28 17:46 UTC"
+  "last_scan": "2026-11-28 18:50 UTC"
 }
