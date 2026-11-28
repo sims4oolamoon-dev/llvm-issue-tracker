@@ -317,7 +317,7 @@
       ],
       "comment_claimed_by": "Ko496-glitch",
       "created_at": "2026-03-31T15:43:44Z",
-      "days_idle": 237,
+      "days_idle": 238,
       "labels": [
         "llvm:SelectionDAG"
       ],
@@ -335,7 +335,7 @@
       "assignees": [],
       "comment_claimed_by": "purnima-nlp",
       "created_at": "2026-03-31T22:17:40Z",
-      "days_idle": 137,
+      "days_idle": 138,
       "labels": [
         "llvm:codegen",
         "crash-on-invalid",
@@ -883,7 +883,7 @@
       ],
       "comment_claimed_by": "KaustAbhinand",
       "created_at": "2026-09-15T14:27:08Z",
-      "days_idle": 46,
+      "days_idle": 47,
       "labels": [
         "libc",
         "bazel"
@@ -924,7 +924,7 @@
       ],
       "comment_claimed_by": "llvmorg-github-actions",
       "created_at": "2026-09-29T10:33:57Z",
-      "days_idle": 59,
+      "days_idle": 60,
       "labels": [
         "flang:frontend",
         "crash",
@@ -1105,7 +1105,7 @@
       ],
       "comment_claimed_by": "awayzjj",
       "created_at": "2026-10-28T14:45:53Z",
-      "days_idle": 30,
+      "days_idle": 31,
       "labels": [
         "backend:AMDGPU",
         "llvm:globalisel"
@@ -1268,7 +1268,7 @@
       ],
       "comment_claimed_by": "llvmorg-github-actions",
       "created_at": "2026-10-28T15:32:01Z",
-      "days_idle": 30,
+      "days_idle": 31,
       "labels": [
         "backend:AMDGPU",
         "llvm:globalisel"
@@ -1518,7 +1518,7 @@
       ],
       "comment_claimed_by": "0xPaarth",
       "created_at": "2026-11-17T09:07:39Z",
-      "days_idle": 2,
+      "days_idle": 3,
       "labels": [
         "backend:X86",
         "missed-optimization"
@@ -1704,5 +1704,5 @@
       "url": "https://github.com/llvm/llvm-project/issues/246669"
     }
   },
-  "last_scan": "2026-11-28 14:50 UTC"
+  "last_scan": "2026-11-28 15:47 UTC"
 }
