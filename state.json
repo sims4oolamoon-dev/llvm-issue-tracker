@@ -88,7 +88,7 @@
       ],
       "comment_claimed_by": "llvmbot",
       "created_at": "2026-01-16T20:13:10Z",
-      "days_idle": 278,
+      "days_idle": 279,
       "labels": [
         "clang:codegen",
         "HLSL"
@@ -713,7 +713,7 @@
       "assignees": [],
       "comment_claimed_by": "linisha15",
       "created_at": "2026-08-01T10:01:53Z",
-      "days_idle": 99,
+      "days_idle": 100,
       "labels": [
         "orcjit",
         "jitlink",
@@ -1287,7 +1287,7 @@
       ],
       "comment_claimed_by": "Enfey",
       "created_at": "2026-10-28T16:14:27Z",
-      "days_idle": 7,
+      "days_idle": 8,
       "labels": [
         "backend:AMDGPU",
         "llvm:globalisel"
@@ -1704,5 +1704,5 @@
       "url": "https://github.com/llvm/llvm-project/issues/246669"
     }
   },
-  "last_scan": "2026-11-28 22:45 UTC"
+  "last_scan": "2026-11-28 23:42 UTC"
 }
