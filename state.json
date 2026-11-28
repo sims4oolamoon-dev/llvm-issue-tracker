@@ -189,7 +189,7 @@
       "assignees": [],
       "comment_claimed_by": "shafik",
       "created_at": "2026-03-04T19:59:34Z",
-      "days_idle": 268,
+      "days_idle": 269,
       "labels": [
         "clang:diagnostics"
       ],
@@ -255,7 +255,7 @@
       "assignees": [],
       "comment_claimed_by": "Ippo47",
       "created_at": "2026-03-20T11:09:05Z",
-      "days_idle": 206,
+      "days_idle": 207,
       "labels": [
         "clang:temporal-safety"
       ],
@@ -614,7 +614,7 @@
       "assignees": [],
       "comment_claimed_by": "shraavb",
       "created_at": "2026-06-23T11:42:48Z",
-      "days_idle": 0,
+      "days_idle": 1,
       "labels": [
         "c",
         "clang:frontend",
@@ -1704,5 +1704,5 @@
       "url": "https://github.com/llvm/llvm-project/issues/246669"
     }
   },
-  "last_scan": "2026-11-28 21:46 UTC"
+  "last_scan": "2026-11-28 22:45 UTC"
 }
