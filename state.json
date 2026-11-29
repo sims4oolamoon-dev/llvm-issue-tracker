@@ -550,7 +550,7 @@
       ],
       "comment_claimed_by": "samriddb",
       "created_at": "2026-06-05T18:06:59Z",
-      "days_idle": 151,
+      "days_idle": 152,
       "labels": [
         "HLSL",
         "backend:SPIR-V"
@@ -986,7 +986,7 @@
       ],
       "comment_claimed_by": "Andarwinux",
       "created_at": "2026-10-11T04:39:25Z",
-      "days_idle": 44,
+      "days_idle": 45,
       "labels": [
         "backend:X86",
         "missed-optimization",
@@ -1033,7 +1033,7 @@
       "assignees": [],
       "comment_claimed_by": "llvmorg-github-actions",
       "created_at": "2026-10-24T10:35:17Z",
-      "days_idle": 33,
+      "days_idle": 34,
       "labels": [
         "backend:RISC-V",
         "miscompilation",
@@ -1328,7 +1328,7 @@
       ],
       "comment_claimed_by": "SaiChiranth-dev",
       "created_at": "2026-10-28T16:27:25Z",
-      "days_idle": 29,
+      "days_idle": 30,
       "labels": [
         "backend:AMDGPU",
         "llvm:globalisel"
@@ -1704,5 +1704,5 @@
       "url": "https://github.com/llvm/llvm-project/issues/246669"
     }
   },
-  "last_scan": "2026-11-29 01:07 UTC"
+  "last_scan": "2026-11-29 02:32 UTC"
 }
