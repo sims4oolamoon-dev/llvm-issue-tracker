@@ -696,7 +696,7 @@
       "assignees": [],
       "comment_claimed_by": "ankit-cybertron",
       "created_at": "2026-07-29T03:55:32Z",
-      "days_idle": 75,
+      "days_idle": 76,
       "labels": [],
       "notified_stale": false,
       "number": 212675,
@@ -756,7 +756,7 @@
       "assignees": [],
       "comment_claimed_by": "Asterisk117",
       "created_at": "2026-08-13T17:35:47Z",
-      "days_idle": 32,
+      "days_idle": 33,
       "labels": [
         "llvm:instcombine",
         "missed-optimization"
@@ -1430,7 +1430,7 @@
       ],
       "comment_claimed_by": "0xPaarth",
       "created_at": "2026-11-09T00:45:33Z",
-      "days_idle": 11,
+      "days_idle": 12,
       "labels": [
         "backend:X86",
         "missed-optimization",
@@ -1496,7 +1496,7 @@
       "assignees": [],
       "comment_claimed_by": "metp",
       "created_at": "2026-11-15T15:03:48Z",
-      "days_idle": 12,
+      "days_idle": 13,
       "labels": [
         "clang:frontend",
         "confirmed"
@@ -1704,5 +1704,5 @@
       "url": "https://github.com/llvm/llvm-project/issues/246669"
     }
   },
-  "last_scan": "2026-11-29 03:28 UTC"
+  "last_scan": "2026-11-29 04:38 UTC"
 }
