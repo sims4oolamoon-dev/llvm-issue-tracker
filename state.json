@@ -1349,7 +1349,7 @@
       ],
       "comment_claimed_by": "blenbot",
       "created_at": "2026-10-28T16:29:39Z",
-      "days_idle": 23,
+      "days_idle": 24,
       "labels": [
         "backend:AMDGPU",
         "llvm:globalisel"
@@ -1704,5 +1704,5 @@
       "url": "https://github.com/llvm/llvm-project/issues/246669"
     }
   },
-  "last_scan": "2026-11-28 23:42 UTC"
+  "last_scan": "2026-11-29 01:07 UTC"
 }
