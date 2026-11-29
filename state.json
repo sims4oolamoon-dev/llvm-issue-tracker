@@ -88,7 +88,7 @@
       ],
       "comment_claimed_by": "llvmbot",
       "created_at": "2026-01-16T20:13:10Z",
-      "days_idle": 279,
+      "days_idle": 280,
       "labels": [
         "clang:codegen",
         "HLSL"
@@ -1287,7 +1287,7 @@
       ],
       "comment_claimed_by": "Enfey",
       "created_at": "2026-10-28T16:14:27Z",
-      "days_idle": 8,
+      "days_idle": 9,
       "labels": [
         "backend:AMDGPU",
         "llvm:globalisel"
@@ -1658,5 +1658,5 @@
       "url": "https://github.com/llvm/llvm-project/issues/246658"
     }
   },
-  "last_scan": "2026-11-29 22:48 UTC"
+  "last_scan": "2026-11-29 23:47 UTC"
 }
