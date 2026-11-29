@@ -64,7 +64,7 @@
       "assignees": [],
       "comment_claimed_by": "shafik",
       "created_at": "2026-01-14T12:08:19Z",
-      "days_idle": 61,
+      "days_idle": 62,
       "labels": [
         "clang:frontend",
         "confirmed",
@@ -946,7 +946,7 @@
       ],
       "comment_claimed_by": "ErickTejaxun",
       "created_at": "2026-09-29T15:11:17Z",
-      "days_idle": 60,
+      "days_idle": 61,
       "labels": [
         "flang:frontend"
       ],
@@ -1148,7 +1148,7 @@
       ],
       "comment_claimed_by": "Wael-06",
       "created_at": "2026-10-28T14:59:45Z",
-      "days_idle": 31,
+      "days_idle": 32,
       "labels": [
         "backend:AMDGPU",
         "llvm:globalisel"
@@ -1167,7 +1167,7 @@
       ],
       "comment_claimed_by": "Wael-06",
       "created_at": "2026-10-28T15:07:30Z",
-      "days_idle": 31,
+      "days_idle": 32,
       "labels": [
         "backend:AMDGPU",
         "llvm:globalisel"
@@ -1389,7 +1389,7 @@
       "assignees": [],
       "comment_claimed_by": "llvmorg-github-actions",
       "created_at": "2026-10-28T17:50:14Z",
-      "days_idle": 31,
+      "days_idle": 32,
       "labels": [
         "backend:AMDGPU",
         "llvm:globalisel"
@@ -1550,29 +1550,6 @@
       "updated_at": "2026-11-17T13:12:02Z",
       "url": "https://github.com/llvm/llvm-project/issues/243467"
     },
-    "246298": {
-      "assignees": [
-        "rigalis"
-      ],
-      "comment_claimed_by": "RKSimon",
-      "created_at": "2026-11-26T10:13:54Z",
-      "days_idle": 1,
-      "labels": [
-        "test-suite",
-        "backend:X86",
-        "tools:llvm-mca",
-        "backend:X86 Scheduler+Cost Models"
-      ],
-      "notified_stale": false,
-      "number": 246298,
-      "prs": {
-        "246687": "OPEN"
-      },
-      "status": "in_progress",
-      "title": "[llvm-mca][x86] Add missing avxvnniint8/16 instructions tests",
-      "updated_at": "2026-11-28T14:35:52Z",
-      "url": "https://github.com/llvm/llvm-project/issues/246298"
-    },
     "246300": {
       "assignees": [
         "competitive-programmer04"
@@ -1681,5 +1658,5 @@
       "url": "https://github.com/llvm/llvm-project/issues/246658"
     }
   },
-  "last_scan": "2026-11-29 17:47 UTC"
+  "last_scan": "2026-11-29 18:52 UTC"
 }
