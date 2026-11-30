@@ -12,8 +12,8 @@ def main():
     args = parser.parse_args()
 
     cfg = load_config()
-    gh = GitHub(env("GITHUB_TOKEN_SCOUT"))
-    store = GistStore(env("GITHUB_TOKEN_SCOUT"))
+    gh = GitHub(env("TOKEN_SCOUT"))
+    store = GistStore(env("TOKEN_SCOUT"))
     tg = Telegram(env("TELEGRAM_BOT_TOKEN"), env("TELEGRAM_CHAT_ID"),
                   dry_run=env("DRY_RUN", "false").lower() == "true")
 
