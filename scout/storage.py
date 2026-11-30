@@ -7,7 +7,7 @@ GIST_FILENAME = "llvm-issue-scout-state.json"
 class GistStore:
     def __init__(self, token):
         if not token:
-            raise RuntimeError("GITHUB_TOKEN_SCOUT is required for persistent state.")
+            raise RuntimeError("TOKEN_SCOUT is required for persistent state.")
         self.token = token
         self.session = requests.Session()
         self.session.headers.update({
