@@ -28,13 +28,22 @@ class GistStore:
         for gist in r.json():
             if GIST_FILENAME in gist.get("files", {}):
                 self.gist_id = gist["id"]
-                raw = gist["files"][GIST_FILENAME].get("content", "{}")
+                detail = self.session.get(f"https://api.github.com/gists/{self.gist_id}", timeout=30)
+                detail.raise_for_status()
+                raw = detail.json().get("files", {}).get(GIST_FILENAME, {}).get("content", "{}")
                 try:
-                    loaded = json.loads(raw)
+                    loaded = json.loads(raw or "{}")
                 except json.JSONDecodeError:
                     raise RuntimeError("Stored Gist state is invalid JSON; refusing to overwrite it.")
+                if not isinstance(loaded, dict):
+                    raise RuntimeError("Stored Gist state is not a JSON object; refusing to overwrite it.")
+                state = self._empty()
+                state.update(loaded)
+                if not isinstance(state.get("issues"), dict):
+                    state["issues"] = {}
                 self._last_saved_json = json.dumps(loaded, indent=2, sort_keys=True)
-                return loaded
+                return state
+
         self.state = self._empty()
         self._save()
         return self.state
@@ -69,12 +78,13 @@ class GistStore:
         self._save()
 
     def record(self, number, data):
+        issues = self.state.setdefault("issues", {})
         key = str(number)
-        old = self.state["issues"].get(key, {})
+        old = issues.get(key, {})
         old.update(data)
         old.setdefault("first_seen_at", datetime.now(timezone.utc).isoformat())
         old["last_seen_at"] = datetime.now(timezone.utc).isoformat()
-        self.state["issues"][key] = old
+        issues[key] = old
 
     def set_decision(self, number, decision):
         self.record(number, {"decision": decision, "decision_at": datetime.now(timezone.utc).isoformat()})
@@ -83,7 +93,7 @@ class GistStore:
         self.record(number, {"stage": stage, "stage_updated_at": datetime.now(timezone.utc).isoformat()})
 
     def seen(self, number):
-        return str(number) in self.state["issues"]
+        return str(number) in self.state.get("issues", {})
 
     def prune_filtered(self, max_age_days=60):
         cutoff = datetime.now(timezone.utc) - timedelta(days=max_age_days)
