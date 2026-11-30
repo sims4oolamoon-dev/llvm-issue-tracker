@@ -1,8 +1,8 @@
 import requests
-from datetime import datetime, timezone
 
 API = "https://api.github.com"
 REPO = "llvm/llvm-project"
+
 
 class GitHub:
     def __init__(self, token=None):
@@ -10,7 +10,7 @@ class GitHub:
         self.session.headers.update({
             "Accept": "application/vnd.github+json",
             "X-GitHub-Api-Version": "2022-11-28",
-            "User-Agent": "llvm-issue-scout"
+            "User-Agent": "llvm-issue-scout",
         })
         if token:
             self.session.headers["Authorization"] = f"Bearer {token}"
@@ -30,11 +30,15 @@ class GitHub:
         results = []
         for page in range(1, pages + 1):
             data = self.request("GET", "/search/issues", params={
-                "q": query, "per_page": min(per_page, 100), "page": page,
-                "sort": sort, "order": order
+                "q": query,
+                "per_page": min(per_page, 100),
+                "page": page,
+                "sort": sort,
+                "order": order,
             })
-            results.extend(data.get("items", []))
-            if len(data.get("items", [])) < per_page:
+            items = data.get("items", [])
+            results.extend(items)
+            if len(items) < per_page:
                 break
         return results
 
@@ -42,35 +46,39 @@ class GitHub:
         return self.request("GET", f"/repos/{REPO}/issues/{number}")
 
     def comments(self, number, limit=50):
-        return self.request("GET", f"/repos/{REPO}/issues/{number}/comments",
-                            params={"per_page": min(limit, 100), "page": 1})
-
-    def events(self, number, limit=100):
-        return self.request("GET", f"/repos/{REPO}/issues/{number}/events",
-                            params={"per_page": min(limit, 100), "page": 1})
+        return self.request(
+            "GET",
+            f"/repos/{REPO}/issues/{number}/comments",
+            params={"per_page": min(limit, 100), "page": 1},
+        )
 
     def associated_prs(self, number):
-        # GitHub's timeline endpoint exposes cross-references more reliably than
-        # title-text search, but it does not prove that a PR fixes the issue.
         try:
             timeline = self.request(
-                "GET", f"/repos/{REPO}/issues/{number}/timeline",
-                headers={"Accept": "application/vnd.github+json"},
-                params={"per_page": 100}
+                "GET",
+                f"/repos/{REPO}/issues/{number}/timeline",
+                params={"per_page": 100},
             )
         except requests.HTTPError:
             return []
+
+        seen_pr_numbers = set()
         prs = []
         for event in timeline:
             source = event.get("source", {}).get("issue", {})
-            if source.get("pull_request"):
+            pr_num = source.get("number")
+            if source.get("pull_request") and pr_num not in seen_pr_numbers:
+                seen_pr_numbers.add(pr_num)
                 prs.append(source)
         return prs
 
     def issue_bundle(self, item):
         number = item["number"]
-        details = self.issue_details(number)
+        # Reuse the search item payload when full issue fields are already present.
+        if "title" in item and "labels" in item:
+            details = item
+        else:
+            details = self.issue_details(number)
         comments = self.comments(number)
-        events = self.events(number)
         prs = self.associated_prs(number)
-        return {"issue": details, "comments": comments, "events": events, "prs": prs}
+        return {"issue": details, "comments": comments, "prs": prs}
