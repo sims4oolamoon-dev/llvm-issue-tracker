@@ -24,6 +24,23 @@ def is_bot_comment(comment):
     return user.get("type") == "Bot" or login.endswith("[bot]") or login == "llvmbot"
 
 
+def extract_snippet(body, max_len=140):
+    if not body:
+        return ""
+    cleaned = re.sub(r"```.*?```", " ", body, flags=re.DOTALL)
+    lines = []
+    for raw_line in cleaned.splitlines():
+        line = raw_line.strip().lstrip("#>-* ").strip()
+        if line and not line.startswith("http"):
+            lines.append(line)
+        if sum(len(x) for x in lines) >= max_len:
+            break
+    text = re.sub(r"\s+", " ", " ".join(lines)).strip()
+    if len(text) <= max_len:
+        return text
+    return text[: max_len - 1].rstrip() + "…"
+
+
 def evaluate(bundle, cfg):
     issue = bundle["issue"]
     title = issue.get("title", "")
@@ -45,6 +62,7 @@ def evaluate(bundle, cfg):
             categories.append({
                 "key": key,
                 "name": category["display"],
+                "emoji": category.get("emoji", "📦"),
                 "priority": category.get("priority", 1.0),
                 "matched_labels": [x for x in category.get("labels", []) if norm(x) in label_text],
                 "matched_keywords": keyword_hits[:6],
@@ -60,9 +78,11 @@ def evaluate(bundle, cfg):
         if points:
             reasons.append(f"+{points}: {reason}")
 
+    is_gfi = any(x in label_text for x in map(norm, cfg.get("good_first_issue_labels", [])))
+
     if categories:
         add(round(20 * priority), "matches an area of interest")
-    if any(x in label_text for x in map(norm, cfg.get("good_first_issue_labels", []))):
+    if is_gfi:
         add(22, "Good First Issue label")
     if any(x in label_text for x in map(norm, cfg.get("medium_labels", []))):
         add(15, "Medium difficulty label")
@@ -94,6 +114,7 @@ def evaluate(bundle, cfg):
             "reasons": ["marked duplicate"],
             "availability": "uncertain",
             "categories": categories,
+            "is_good_first_issue": is_gfi,
         }
 
     if active_or_merged_prs:
@@ -123,12 +144,20 @@ def evaluate(bundle, cfg):
     if assignees:
         availability = "claimed"
         confidence = "high"
-    elif active_or_merged_prs or has_claim_signal:
+        availability_reason = f"assigned to {', '.join(a.get('login', '?') for a in assignees)}"
+    elif active_or_merged_prs:
+        pr_refs = ", ".join(f"#{p.get('number')}" for p in active_or_merged_prs[:3])
         availability = "uncertain"
         confidence = "medium"
+        availability_reason = f"linked PR {pr_refs}"
+    elif has_claim_signal:
+        availability = "uncertain"
+        confidence = "medium"
+        availability_reason = "claim/duplicate phrase in comments"
     else:
         availability = "likely available"
         confidence = "low"
+        availability_reason = "no assignees or open PRs"
 
     difficulty = estimate_difficulty(all_text)
     return {
@@ -137,8 +166,11 @@ def evaluate(bundle, cfg):
         "reasons": reasons,
         "availability": availability,
         "availability_confidence": confidence,
+        "availability_reason": availability_reason,
         "categories": categories,
+        "is_good_first_issue": is_gfi,
         "difficulty": difficulty,
+        "snippet": extract_snippet(body),
         "assignees": [a.get("login") for a in assignees],
         "linked_pr_count": len(prs),
         "label_names": labels,
