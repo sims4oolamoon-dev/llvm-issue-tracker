@@ -40,7 +40,7 @@ jobs:
         env:
           TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
           TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
-          GITHUB_TOKEN_SCOUT: ${{ secrets.GITHUB_TOKEN_SCOUT }}
+          GITHUB_TOKEN_SCOUT: ${{ secrets.TOKEN_SCOUT }}
         run: |
           if [ "${{ inputs.force_scan }}" = "true" ]; then
             python -m scout --force
