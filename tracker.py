@@ -14,7 +14,7 @@ STATE_FILE = "state.json"
 CONFIG_FILE = "config.json"
 STALE_DAYS = 7
 MIN_CREATED_AT = "2026-01-01T00:00:00Z"
-MAX_PAGES_PER_LABEL = 5  # Up to 100 issues per label (2026+)
+MAX_PAGES_PER_LABEL = 5
 
 CLAIM_RE = re.compile(
     r"\b(can i work on|i('d| would) like to work|work(ing)? on this|assign( me)?|"
@@ -29,6 +29,22 @@ DROP_RE = re.compile(
 )
 
 UNCHECKED_BOX_RE = re.compile(r"^\s*[-*]\s+\[\s\]", re.MULTILINE)
+
+HELP_TEXT = """<b>🤖 LLVM Issue Tracker Commands</b>
+
+<b>Browse Issues:</b>
+<code>/meta</code> — Priority unassigned meta-issues (🗂️)
+<code>/unclaimed</code> — Unclaimed issues (🗂️ → 🌱 → 🔧)
+<code>/unclaimed clang</code> — Filter unclaimed by tag
+<code>/stale</code> — Stale issues (&gt;7d idle, no PR)
+<code>/status</code> — Summary counts &amp; last scan
+
+<b>Manage Tracked Labels:</b>
+<code>/labels</code> — Show currently tracked labels
+<code>/addlabel &lt;name&gt;</code> — Add a label to track
+<code>/removelabel &lt;name&gt;</code> — Stop tracking a label
+
+<i>Commands are processed on the next 30-minute check.</i>"""
 
 GRAPHQL_QUERY = """
 query($label: String!, $cursor: String) {
@@ -100,22 +116,15 @@ def send_telegram(text: str) -> None:
     resp.raise_for_status()
 
 
-def type_icon(info: dict) -> str:
-    if info["is_meta"]:
-        return "🗂️"
-    if info["is_gfi"]:
-        return "🌱"
-    return "🔧"
-
-
 def format_issue(event_prefix: str, info: dict, extra_note: str = "") -> str:
-    icon = type_icon(info)
+    icon = "🗂️" if info["is_meta"] else ("🌱" if info["is_gfi"] else "🔧")
     kind = "Meta-Issue" if info["is_meta"] else ("Good First Issue" if info["is_gfi"] else "Medium-Easy")
     title = html.escape(info["title"])
     tags_str = ", ".join(f"<code>{html.escape(l)}</code>" for l in info["labels"]) or "None"
 
+    header = f"{event_prefix} {icon} {kind}".strip()
     lines = [
-        f"<b>{event_prefix} {icon} {kind}</b>",
+        f"<b>{header}</b>",
         f"<b>#{info['number']}:</b> {title}",
         f"<b>Opened:</b> {info['created_at'][:10]}",
         f"<b>Tags:</b> {tags_str}",
@@ -130,7 +139,15 @@ def format_issue(event_prefix: str, info: dict, extra_note: str = "") -> str:
 
 def load_config() -> dict:
     default = {
-        "labels": ["good first issue", "llvm:instcombine", "missed-optimization", "clang-tidy"],
+        "labels": [
+            "good first issue",
+            "llvm:instcombine",
+            "missed-optimization",
+            "clang-tidy",
+            "clang:diagnostics",
+            "llvm:transforms",
+            "llvm:analysis",
+        ],
         "min_sub_issues": 3,
     }
     if not os.path.exists(CONFIG_FILE):
@@ -138,6 +155,25 @@ def load_config() -> dict:
     with open(CONFIG_FILE, "r", encoding="utf-8") as f:
         default.update(json.load(f))
     return default
+
+
+def save_config(cfg: dict) -> None:
+    with open(CONFIG_FILE, "w", encoding="utf-8") as f:
+        json.dump(cfg, f, indent=2)
+
+
+def load_state() -> dict:
+    default = {"last_update_id": 0, "last_scan": None, "issues": {}}
+    if not os.path.exists(STATE_FILE):
+        return default
+    with open(STATE_FILE, "r", encoding="utf-8") as f:
+        default.update(json.load(f))
+    return default
+
+
+def save_state(state: dict) -> None:
+    with open(STATE_FILE, "w", encoding="utf-8") as f:
+        json.dump(state, f, indent=2, sort_keys=True)
 
 
 def fetch_issues_for_label(label: str) -> list[dict]:
@@ -184,7 +220,6 @@ def analyze_issue(issue: dict, now: datetime, min_sub_issues: int) -> dict:
     is_gfi = any(l.lower() == "good first issue" for l in all_labels)
     display_labels = [l for l in all_labels if l.lower() != "good first issue"]
 
-    # Detect meta-issues via GitHub native sub-issues OR Markdown checklists
     sub_summary = issue.get("subIssuesSummary") or {}
     native_open = max(0, (sub_summary.get("total") or 0) - (sub_summary.get("completed") or 0))
     checkbox_open = len(UNCHECKED_BOX_RE.findall(issue.get("body") or ""))
@@ -242,33 +277,138 @@ def analyze_issue(issue: dict, now: datetime, min_sub_issues: int) -> dict:
     }
 
 
-def load_state() -> dict:
-    if not os.path.exists(STATE_FILE):
-        return {"last_scan": None, "issues": {}}
-    with open(STATE_FILE, "r", encoding="utf-8") as f:
-        return json.load(f)
+def fetch_telegram_updates(state: dict) -> list[str]:
+    url = f"https://api.telegram.org/bot{TELEGRAM_TOKEN}/getUpdates"
+    params = {"offset": state["last_update_id"] + 1, "timeout": 5}
+    resp = requests.get(url, params=params, timeout=15)
+    resp.raise_for_status()
+
+    commands = []
+    for update in resp.json().get("result", []):
+        state["last_update_id"] = max(state["last_update_id"], update["update_id"])
+        msg = update.get("message") or {}
+        if str(msg.get("chat", {}).get("id")) != TELEGRAM_CHAT_ID:
+            continue
+        text = (msg.get("text") or "").strip()
+        if text.startswith("/"):
+            commands.append(text)
+    return commands
 
 
-def save_state(state: dict) -> None:
-    with open(STATE_FILE, "w", encoding="utf-8") as f:
-        json.dump(state, f, indent=2, sort_keys=True)
+def handle_label_commands(commands: list[str], cfg: dict) -> list[str]:
+    remaining = []
+    for text in commands:
+        parts = text.split(maxsplit=1)
+        cmd = parts[0].lower()
+        arg = parts[1].strip() if len(parts) > 1 else ""
+
+        if cmd == "/labels":
+            lbl_list = "\n".join(f"• <code>{html.escape(l)}</code>" for l in cfg["labels"]) or "None"
+            send_telegram(f"<b>🏷️ Tracked Labels:</b>\n{lbl_list}")
+
+        elif cmd == "/addlabel":
+            if not arg:
+                send_telegram("Usage: <code>/addlabel llvm:instcombine</code>")
+            elif arg.lower() in [l.lower() for l in cfg["labels"]]:
+                send_telegram(f"Label <code>{html.escape(arg)}</code> is already tracked.")
+            else:
+                cfg["labels"].append(arg)
+                send_telegram(f"✅ Added <code>{html.escape(arg)}</code>. Scanning it now...")
+
+        elif cmd == "/removelabel":
+            if not arg:
+                send_telegram("Usage: <code>/removelabel clang-tidy</code>")
+            else:
+                new_labels = [l for l in cfg["labels"] if l.lower() != arg.lower()]
+                if len(new_labels) == len(cfg["labels"]):
+                    send_telegram(f"Label <code>{html.escape(arg)}</code> is not in your tracked list.")
+                else:
+                    cfg["labels"] = new_labels
+                    send_telegram(f"🗑️ Removed <code>{html.escape(arg)}</code>.")
+        else:
+            remaining.append(text)
+    return remaining
+
+
+def handle_query_commands(commands: list[str], state: dict) -> None:
+    issues_list = list(state["issues"].values())
+    for text in commands:
+        parts = text.split(maxsplit=1)
+        cmd = parts[0].lower()
+        arg = parts[1].strip() if len(parts) > 1 else ""
+
+        if cmd in ("/help", "/start"):
+            send_telegram(HELP_TEXT)
+
+        elif cmd == "/status":
+            meta = sum(1 for i in issues_list if i["is_meta"] and i["status"] == "unclaimed")
+            gfi = sum(1 for i in issues_list if i["is_gfi"] and i["status"] == "unclaimed")
+            med = sum(1 for i in issues_list if not i["is_gfi"] and not i["is_meta"] and i["status"] == "unclaimed")
+            stale = sum(1 for i in issues_list if i["status"] == "stale")
+            send_telegram(
+                f"<b>📊 LLVM Tracker Status</b>\n"
+                f"<b>Last scan:</b> {state.get('last_scan', 'Never')}\n"
+                f"• 🗂️ Unclaimed Meta-Issues: <b>{meta}</b>\n"
+                f"• 🌱 Unclaimed Good First Issues: <b>{gfi}</b>\n"
+                f"• 🔧 Unclaimed Medium-Easy: <b>{med}</b>\n"
+                f"• ⏳ Stale (&gt;7d, no PR): <b>{stale}</b>"
+            )
+
+        elif cmd == "/meta":
+            matches = [
+                i for i in issues_list
+                if i["is_meta"] and i["status"] == "unclaimed"
+                and (not arg or any(arg.lower() in l.lower() for l in i["labels"]))
+            ]
+            matches.sort(key=lambda x: x["open_sub_issues"], reverse=True)
+            if not matches:
+                send_telegram("No unassigned meta-issues found right now.")
+            else:
+                for item in matches[:5]:
+                    send_telegram(format_issue("", item))
+
+        elif cmd in ("/unclaimed", "/stale"):
+            target = "unclaimed" if cmd == "/unclaimed" else "stale"
+            matches = [
+                i for i in issues_list
+                if i["status"] == target
+                and (not arg or any(arg.lower() in l.lower() for l in i["labels"]) or (arg.lower() == "good first issue" and i["is_gfi"]))
+            ]
+            if target == "stale":
+                matches.sort(key=lambda x: (x["is_meta"], x["days_idle"]), reverse=True)
+            else:
+                matches.sort(key=lambda x: (x["is_meta"], x["is_gfi"], x["created_at"]), reverse=True)
+
+            if not matches:
+                send_telegram(f"No <b>{target}</b> issues found.")
+            else:
+                for item in matches[:5]:
+                    note = f"Idle {item['days_idle']} days (no open PR)" if target == "stale" else ""
+                    send_telegram(format_issue("", item, note))
+
+        else:
+            send_telegram("Unknown command. Send <code>/help</code> to see available commands.")
 
 
 def main() -> None:
     now = datetime.now(timezone.utc)
     cfg = load_config()
     state = load_state()
+
+    # 1. Read Telegram commands; apply any label edits before scanning
+    commands = fetch_telegram_updates(state)
+    query_commands = handle_label_commands(commands, cfg)
+
     prev_issues = state.get("issues", {})
     first_run = len(prev_issues) == 0
 
-    # Fetch and deduplicate issues across all configured labels
+    # 2. Fetch and deduplicate issues across all configured labels
     raw_by_num = {}
     for label in cfg["labels"]:
         for issue in fetch_issues_for_label(label):
             raw_by_num[issue["number"]] = issue
 
     new_issues_map = {}
-
     for raw in raw_by_num.values():
         info = analyze_issue(raw, now, cfg["min_sub_issues"])
         num = str(info["number"])
@@ -276,27 +416,21 @@ def main() -> None:
         info["notified_stale"] = prev.get("notified_stale", False) if prev else False
 
         if not first_run:
-            # 1. Brand-new issue (prioritize unassigned meta-issues & new issues)
-            if prev is None:
-                if info["status"] == "unclaimed":
-                    send_telegram(format_issue("🆕", info))
-            else:
-                # 2. Dropped
+            if prev is None and info["status"] == "unclaimed":
+                send_telegram(format_issue("🆕", info))
+            elif prev is not None:
                 if prev.get("status") in ("active", "stale", "in_progress") and info["status"] == "unclaimed":
-                    send_telegram(
-                        format_issue("🔄 Dropped", info, "Previously claimed/assigned, now appears free.")
-                    )
+                    send_telegram(format_issue("🔄 Dropped", info, "Previously claimed/assigned, now appears free."))
                     info["notified_stale"] = False
-
-                # 3. Newly stale (>7 days, no open PR)
                 elif info["status"] == "stale" and not info["notified_stale"]:
                     who = ", ".join(info["assignees"]) or info["comment_claimed_by"] or "someone"
-                    send_telegram(
-                        format_issue("⏳ Stale", info, f"Claimed by {who}, idle {info['days_idle']}d with no PR.")
-                    )
+                    send_telegram(format_issue("⏳ Stale", info, f"Claimed by {who}, idle {info['days_idle']}d with no PR."))
                     info["notified_stale"] = True
 
         new_issues_map[num] = info
+
+    state["last_scan"] = now.strftime("%Y-%m-%d %H:%M UTC")
+    state["issues"] = new_issues_map
 
     if first_run:
         meta_cnt = sum(1 for i in new_issues_map.values() if i["is_meta"] and i["status"] == "unclaimed")
@@ -308,10 +442,14 @@ def main() -> None:
             f"• 🗂️ Unclaimed Meta-Issues: <b>{meta_cnt}</b>\n"
             f"• 🌱 Unclaimed Good First Issues: <b>{gfi_cnt}</b>\n"
             f"• 🔧 Unclaimed Medium-Easy: <b>{med_cnt}</b>\n\n"
-            f"Send <code>/help</code> for instant commands."
+            f"Send <code>/help</code> to see available commands."
         )
 
-    save_state({"last_scan": now.strftime("%Y-%m-%d %H:%M UTC"), "issues": new_issues_map})
+    # 3. Reply to /help, /meta, /unclaimed, /stale, /status using the fresh scan
+    handle_query_commands(query_commands, state)
+
+    save_config(cfg)
+    save_state(state)
 
 
 if __name__ == "__main__":
