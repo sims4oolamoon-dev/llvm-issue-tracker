@@ -2,8 +2,27 @@ import re
 from datetime import datetime, timezone
 from dateutil.parser import isoparse
 
+
 def norm(s):
     return re.sub(r"\s+", " ", (s or "").lower()).strip()
+
+
+def keyword_in_text(kw, text):
+    k = norm(kw)
+    if not k:
+        return False
+    if k.endswith("-"):
+        pattern = rf"(?<![a-z0-9_]){re.escape(k)}"
+    else:
+        pattern = rf"(?<![a-z0-9_]){re.escape(k)}(?![a-z0-9_])"
+    return re.search(pattern, text) is not None
+
+
+def is_bot_comment(comment):
+    user = comment.get("user") or {}
+    login = (user.get("login") or "").lower()
+    return user.get("type") == "Bot" or login.endswith("[bot]") or login == "llvmbot"
+
 
 def evaluate(bundle, cfg):
     issue = bundle["issue"]
@@ -11,27 +30,30 @@ def evaluate(bundle, cfg):
     body = issue.get("body") or ""
     labels = [x.get("name", "") for x in issue.get("labels", [])]
     label_text = [norm(x) for x in labels]
+
     comments = bundle.get("comments", [])
-    comment_text = " ".join(norm(c.get("body", "")) for c in comments)
+    human_comments = [c for c in comments if not is_bot_comment(c)]
+    comment_text = " ".join(norm(c.get("body", "")) for c in human_comments)
     all_text = norm(title + " " + body + " " + comment_text)
 
     categories = []
     priority = 0.0
     for key, category in cfg["categories"].items():
         label_hit = any(norm(x) in label_text for x in category.get("labels", []))
-        keyword_hits = [kw for kw in category.get("keywords", []) if norm(kw) in all_text]
+        keyword_hits = [kw for kw in category.get("keywords", []) if keyword_in_text(kw, all_text)]
         if label_hit or keyword_hits:
             categories.append({
                 "key": key,
                 "name": category["display"],
                 "priority": category.get("priority", 1.0),
                 "matched_labels": [x for x in category.get("labels", []) if norm(x) in label_text],
-                "matched_keywords": keyword_hits[:6]
+                "matched_keywords": keyword_hits[:6],
             })
             priority = max(priority, category.get("priority", 1.0))
 
     score = 0
     reasons = []
+
     def add(points, reason):
         nonlocal score
         score += points
@@ -53,22 +75,40 @@ def evaluate(bundle, cfg):
         add(7, "testing clues present")
     if len(body.strip()) >= 250:
         add(5, "issue description has useful detail")
-    if comments:
+    if human_comments:
         add(3, "discussion exists")
 
     assignees = issue.get("assignees") or []
     prs = bundle.get("prs") or []
+    active_or_merged_prs = [
+        p for p in prs
+        if p.get("state") == "open" or (p.get("pull_request") or {}).get("merged_at")
+    ]
+    closed_unmerged_prs = [p for p in prs if p not in active_or_merged_prs]
+
     state_reason = norm(issue.get("state_reason", ""))
     if state_reason == "duplicate" or "duplicate" in label_text:
-        return {"reject": True, "score": 0, "reasons": ["marked duplicate"],
-                "availability": "uncertain", "categories": categories}
-    if prs:
+        return {
+            "reject": True,
+            "score": 0,
+            "reasons": ["marked duplicate"],
+            "availability": "uncertain",
+            "categories": categories,
+        }
+
+    if active_or_merged_prs:
         score -= 35
-        reasons.append("-35: associated PR reference found; inspect whether it fixes the issue")
+        reasons.append("-35: open or merged PR reference found; verify whether it resolves the issue")
+    elif closed_unmerged_prs:
+        score -= 5
+        reasons.append("-5: closed unmerged PR reference found")
+
     if assignees:
         score -= 25
         reasons.append("-25: issue has assignee(s)")
-    if any(phrase in comment_text for phrase in cfg.get("claim_phrases", [])):
+
+    has_claim_signal = any(phrase in comment_text for phrase in cfg.get("claim_phrases", []))
+    if has_claim_signal:
         score -= 20
         reasons.append("-20: discussion contains a possible claim/work signal")
 
@@ -83,24 +123,29 @@ def evaluate(bundle, cfg):
     if assignees:
         availability = "claimed"
         confidence = "high"
-    elif prs or any(p in comment_text for p in cfg.get("claim_phrases", [])):
+    elif active_or_merged_prs or has_claim_signal:
         availability = "uncertain"
         confidence = "medium"
     else:
         availability = "likely available"
         confidence = "low"
 
-    difficulty = estimate_difficulty(all_text, labels, categories)
+    difficulty = estimate_difficulty(all_text)
     return {
-        "reject": False, "score": score, "reasons": reasons,
-        "availability": availability, "availability_confidence": confidence,
-        "categories": categories, "difficulty": difficulty,
+        "reject": False,
+        "score": score,
+        "reasons": reasons,
+        "availability": availability,
+        "availability_confidence": confidence,
+        "categories": categories,
+        "difficulty": difficulty,
         "assignees": [a.get("login") for a in assignees],
         "linked_pr_count": len(prs),
         "label_names": labels,
     }
 
-def estimate_difficulty(text, labels, categories):
+
+def estimate_difficulty(text):
     t = norm(text)
     if any(x in t for x in ["good first issue", "documentation", "typo", "add test", "missing test"]):
         return "Easy–Medium (heuristic)"
