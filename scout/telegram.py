@@ -1,5 +1,13 @@
 import json
 import requests
+from dateutil.parser import isoparse
+
+
+def format_date(iso_str):
+    if not iso_str:
+        return "Unknown"
+    dt = isoparse(iso_str)
+    return f"{dt.day} {dt.strftime('%b %Y')}"
 
 
 class Telegram:
@@ -22,32 +30,57 @@ class Telegram:
 
     def send_issue(self, issue, evaluation, source):
         number = issue["number"]
-        cats = ", ".join(c["name"] for c in evaluation.get("categories", [])) or "General LLVM"
+        url = issue["html_url"]
+        created_str = format_date(issue.get("created_at"))
+
+        is_gfi = evaluation.get("is_good_first_issue", False)
+        if is_gfi:
+            header_badge = f"🌱 <b>{source} • GOOD FIRST ISSUE: LLVM #{number}</b>"
+        else:
+            prefix = "🆕" if source == "NEW ISSUE" else "🕰️"
+            header_badge = f"{prefix} <b>{source}: LLVM #{number}</b>"
+
+        cats_list = evaluation.get("categories", [])
+        if cats_list:
+            cats = ", ".join(f"{c.get('emoji', '📦')} {c['name']}" for c in cats_list)
+        else:
+            cats = "📦 General LLVM"
+
+        avail = evaluation.get("availability", "uncertain")
+        avail_reason = evaluation.get("availability_reason", "")
+        avail_icon = "✅" if avail == "likely available" else ("⚠️" if avail == "uncertain" else "🔒")
+        avail_line = f"{avail_icon} {avail}" + (f" ({avail_reason})" if avail_reason else "")
+
         labels = ", ".join(evaluation.get("label_names", [])[:8]) or "none"
         reasons = "\n".join(f"• {x}" for x in evaluation.get("reasons", [])[:5]) or "No strong signals"
-        assignees = ", ".join(evaluation.get("assignees", [])) or "None"
+        snippet = evaluation.get("snippet", "")
+        snippet_block = f"<i>“{escape(snippet)}”</i>\n\n" if snippet else ""
+
         text = (
-            f"<b>{source}: LLVM #{number}</b>\n"
-            f"<a href=\"{issue['html_url']}\">{escape(issue.get('title', '(untitled)'))}</a>\n\n"
+            f"{header_badge}\n"
+            f"<a href=\"{url}\">{escape(issue.get('title', '(untitled)'))}</a>\n"
+            f"📅 <b>Created:</b> {escape(created_str)}\n\n"
+            f"{snippet_block}"
             f"<b>Score:</b> {evaluation['score']}/100\n"
             f"<b>Area:</b> {escape(cats)}\n"
             f"<b>Difficulty:</b> {escape(evaluation.get('difficulty', 'Unknown'))}\n"
-            f"<b>Availability:</b> {escape(evaluation.get('availability', 'uncertain'))} "
-            f"({escape(evaluation.get('availability_confidence', 'unknown'))} confidence)\n"
-            f"<b>Assignees:</b> {escape(assignees)}\n"
+            f"<b>Availability:</b> {escape(avail_line)}\n"
             f"<b>Labels:</b> {escape(labels)}\n\n"
-            f"<b>Why it matched</b>\n{escape(reasons)}\n\n"
-            f"<i>Heuristic assessment only. Verify ownership, related PRs and technical scope manually.</i>"
+            f"<b>Why it matched</b>\n{escape(reasons)}"
         )
+
         keyboard = {
             "inline_keyboard": [
                 [
-                    {"text": "Interested", "callback_data": f"dec:{number}:interested"},
-                    {"text": "Later", "callback_data": f"dec:{number}:later"},
+                    {"text": "✅ Interested", "callback_data": f"dec:{number}:interested"},
+                    {"text": "💤 Later", "callback_data": f"dec:{number}:later"},
                 ],
                 [
-                    {"text": "Skip", "callback_data": f"dec:{number}:skip"},
-                    {"text": "Taken", "callback_data": f"dec:{number}:taken"},
+                    {"text": "⏭️ Skip", "callback_data": f"dec:{number}:skip"},
+                    {"text": "👤 Taken", "callback_data": f"dec:{number}:taken"},
+                ],
+                [
+                    {"text": f"🌐 Open #{number}", "url": url},
                 ],
             ]
         }
@@ -92,18 +125,17 @@ class Telegram:
                 payload["text"] = text
             self.call("answerCallbackQuery", payload)
         except requests.HTTPError as exc:
-            # Polling via GitHub Actions runs minutes after a tap; Telegram expires
-            # callback_query_id after ~30s and returns 400. Ignore so state still saves.
             print(f"Ignoring expired/failed callback answer: {exc}")
 
-    def update_decision_markup(self, message_id, status_label):
+    def update_decision_markup(self, message_id, status_label, issue_url=None, number=None):
+        rows = [[{"text": status_label, "callback_data": "noop"}]]
+        if issue_url and number:
+            rows.append([{"text": f"🌐 Open #{number}", "url": issue_url}])
         try:
             self.call("editMessageReplyMarkup", {
                 "chat_id": self.chat_id,
                 "message_id": message_id,
-                "reply_markup": {
-                    "inline_keyboard": [[{"text": status_label, "callback_data": "noop"}]]
-                },
+                "reply_markup": {"inline_keyboard": rows},
             })
         except requests.HTTPError as exc:
             print(f"Failed updating message buttons: {exc}")
