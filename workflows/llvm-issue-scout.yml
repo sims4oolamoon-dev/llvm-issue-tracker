@@ -1,0 +1,49 @@
+name: LLVM Issue Scout
+
+on:
+  schedule:
+    # Poll Telegram callbacks frequently; discovery is throttled internally to 30 minutes.
+    - cron: "*/5 * * * *"
+  workflow_dispatch:
+    inputs:
+      force_scan:
+        description: "Force a new-issue scan"
+        required: false
+        type: boolean
+        default: false
+
+permissions:
+  contents: read
+
+concurrency:
+  group: llvm-issue-scout
+  cancel-in-progress: false
+
+jobs:
+  scout:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+
+      - name: Install dependencies
+        run: pip install -r requirements.txt
+
+      - name: Run scout
+        env:
+          TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
+          TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
+          GITHUB_TOKEN_SCOUT: ${{ secrets.GITHUB_TOKEN_SCOUT }}
+        run: |
+          if [ "${{ inputs.force_scan }}" = "true" ]; then
+            python -m scout --force
+          else
+            python -m scout
+          fi
