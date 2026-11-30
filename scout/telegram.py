@@ -67,8 +67,23 @@ class Telegram:
             raise RuntimeError(f"Telegram getUpdates error: {data}")
         return data.get("result", [])
 
-    def answer_callback(self, callback_id, text):
+    # In telegram.py
+def answer_callback(self, callback_id, text):
+    try:
         self.call("answerCallbackQuery", {"callback_query_id": callback_id, "text": text})
+    except requests.HTTPError as exc:
+        # Expired callback queries (>30s) return 400 on cron polling; don't block state persistence.
+        print(f"Ignoring expired/failed callback answer: {exc}")
+
+def clear_buttons(self, message_id, status_line):
+    try:
+        self.call("editMessageReplyMarkup", {
+            "chat_id": self.chat_id,
+            "message_id": message_id,
+            "reply_markup": {"inline_keyboard": [[{"text": status_line, "callback_data": "noop"}]]}
+        })
+    except requests.HTTPError as exc:
+        print(f"Failed updating message markup: {exc}")
 
 def escape(value):
     return (str(value).replace("&", "&amp;").replace("<", "&lt;")
