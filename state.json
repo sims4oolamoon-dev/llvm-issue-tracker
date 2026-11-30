@@ -75,7 +75,7 @@
       "assignees": [],
       "comment_claimed_by": "llvmorg-github-actions",
       "created_at": "2026-01-06T01:38:52Z",
-      "days_idle": 2,
+      "days_idle": 3,
       "is_gfi": true,
       "is_meta": false,
       "labels": [
@@ -353,7 +353,7 @@
       "assignees": [],
       "comment_claimed_by": null,
       "created_at": "2026-01-25T15:59:32Z",
-      "days_idle": 308,
+      "days_idle": 309,
       "is_gfi": false,
       "is_meta": false,
       "labels": [
@@ -434,7 +434,7 @@
       "assignees": [],
       "comment_claimed_by": "shivachethanhalamane",
       "created_at": "2026-02-05T22:24:15Z",
-      "days_idle": 35,
+      "days_idle": 36,
       "is_gfi": true,
       "is_meta": false,
       "labels": [
@@ -852,7 +852,7 @@
       "assignees": [],
       "comment_claimed_by": null,
       "created_at": "2026-03-24T06:23:46Z",
-      "days_idle": 250,
+      "days_idle": 251,
       "is_gfi": false,
       "is_meta": false,
       "labels": [
@@ -1117,7 +1117,7 @@
       "assignees": [],
       "comment_claimed_by": null,
       "created_at": "2026-04-09T16:52:54Z",
-      "days_idle": 234,
+      "days_idle": 235,
       "is_gfi": false,
       "is_meta": false,
       "labels": [
@@ -1201,7 +1201,7 @@
       "assignees": [],
       "comment_claimed_by": null,
       "created_at": "2026-04-20T15:14:51Z",
-      "days_idle": 219,
+      "days_idle": 220,
       "is_gfi": false,
       "is_meta": false,
       "labels": [
@@ -1520,7 +1520,7 @@
       ],
       "comment_claimed_by": null,
       "created_at": "2026-05-18T16:58:57Z",
-      "days_idle": 195,
+      "days_idle": 196,
       "is_gfi": false,
       "is_meta": false,
       "labels": [
@@ -1852,7 +1852,7 @@
       "assignees": [],
       "comment_claimed_by": null,
       "created_at": "2026-06-08T14:35:42Z",
-      "days_idle": 156,
+      "days_idle": 157,
       "is_gfi": false,
       "is_meta": false,
       "labels": [
@@ -1872,7 +1872,7 @@
       "assignees": [],
       "comment_claimed_by": null,
       "created_at": "2026-06-08T17:43:09Z",
-      "days_idle": 146,
+      "days_idle": 147,
       "is_gfi": false,
       "is_meta": false,
       "labels": [
@@ -3088,7 +3088,7 @@
       ],
       "comment_claimed_by": null,
       "created_at": "2026-08-14T18:48:50Z",
-      "days_idle": 101,
+      "days_idle": 102,
       "is_gfi": false,
       "is_meta": false,
       "labels": [
@@ -3205,7 +3205,7 @@
       "assignees": [],
       "comment_claimed_by": null,
       "created_at": "2026-08-20T05:31:16Z",
-      "days_idle": 36,
+      "days_idle": 37,
       "is_gfi": false,
       "is_meta": false,
       "labels": [
@@ -3544,7 +3544,7 @@
       "assignees": [],
       "comment_claimed_by": null,
       "created_at": "2026-08-27T21:16:18Z",
-      "days_idle": 90,
+      "days_idle": 91,
       "is_gfi": false,
       "is_meta": false,
       "labels": [
@@ -3628,7 +3628,7 @@
       "assignees": [],
       "comment_claimed_by": null,
       "created_at": "2026-08-31T10:04:33Z",
-      "days_idle": 90,
+      "days_idle": 91,
       "is_gfi": false,
       "is_meta": false,
       "labels": [
@@ -3696,7 +3696,7 @@
       ],
       "comment_claimed_by": null,
       "created_at": "2026-09-02T11:40:52Z",
-      "days_idle": 88,
+      "days_idle": 89,
       "is_gfi": false,
       "is_meta": false,
       "labels": [
@@ -4291,7 +4291,7 @@
       "assignees": [],
       "comment_claimed_by": null,
       "created_at": "2026-09-16T16:31:41Z",
-      "days_idle": 74,
+      "days_idle": 75,
       "is_gfi": false,
       "is_meta": false,
       "labels": [
@@ -4441,7 +4441,7 @@
       "assignees": [],
       "comment_claimed_by": null,
       "created_at": "2026-09-21T01:10:10Z",
-      "days_idle": 69,
+      "days_idle": 70,
       "is_gfi": false,
       "is_meta": false,
       "labels": [
@@ -4961,7 +4961,7 @@
       ],
       "comment_claimed_by": "adiroy28852",
       "created_at": "2026-09-29T19:07:19Z",
-      "days_idle": 46,
+      "days_idle": 47,
       "is_gfi": true,
       "is_meta": false,
       "labels": [
@@ -6205,7 +6205,7 @@
       "assignees": [],
       "comment_claimed_by": null,
       "created_at": "2026-10-21T16:44:10Z",
-      "days_idle": 39,
+      "days_idle": 40,
       "is_gfi": false,
       "is_meta": false,
       "labels": [
@@ -6317,7 +6317,7 @@
       "assignees": [],
       "comment_claimed_by": null,
       "created_at": "2026-10-21T21:04:26Z",
-      "days_idle": 38,
+      "days_idle": 39,
       "is_gfi": false,
       "is_meta": false,
       "labels": [
@@ -6847,7 +6847,7 @@
       "assignees": [],
       "comment_claimed_by": null,
       "created_at": "2026-10-23T14:30:00Z",
-      "days_idle": 37,
+      "days_idle": 38,
       "is_gfi": false,
       "is_meta": false,
       "labels": [
@@ -8220,7 +8220,7 @@
       "assignees": [],
       "comment_claimed_by": null,
       "created_at": "2026-10-29T20:41:27Z",
-      "days_idle": 24,
+      "days_idle": 25,
       "is_gfi": false,
       "is_meta": false,
       "labels": [
@@ -8738,7 +8738,7 @@
       "assignees": [],
       "comment_claimed_by": null,
       "created_at": "2026-11-02T14:18:44Z",
-      "days_idle": 27,
+      "days_idle": 28,
       "is_gfi": false,
       "is_meta": false,
       "labels": [
@@ -8822,7 +8822,7 @@
       ],
       "comment_claimed_by": null,
       "created_at": "2026-11-02T18:36:10Z",
-      "days_idle": 21,
+      "days_idle": 22,
       "is_gfi": false,
       "is_meta": false,
       "labels": [
@@ -8950,7 +8950,7 @@
       "assignees": [],
       "comment_claimed_by": null,
       "created_at": "2026-11-03T14:30:40Z",
-      "days_idle": 26,
+      "days_idle": 27,
       "is_gfi": false,
       "is_meta": false,
       "labels": [
@@ -9370,7 +9370,7 @@
       ],
       "comment_claimed_by": "GiTaDi-CrEaTe",
       "created_at": "2026-11-07T15:48:59Z",
-      "days_idle": 22,
+      "days_idle": 23,
       "is_gfi": false,
       "is_meta": false,
       "labels": [
@@ -9975,7 +9975,7 @@
       "assignees": [],
       "comment_claimed_by": null,
       "created_at": "2026-11-11T14:17:12Z",
-      "days_idle": 18,
+      "days_idle": 19,
       "is_gfi": false,
       "is_meta": false,
       "labels": [
@@ -10064,7 +10064,7 @@
       "assignees": [],
       "comment_claimed_by": null,
       "created_at": "2026-11-11T16:30:40Z",
-      "days_idle": 18,
+      "days_idle": 19,
       "is_gfi": false,
       "is_meta": false,
       "labels": [
@@ -10416,7 +10416,7 @@
       ],
       "comment_claimed_by": "anshithayeruva",
       "created_at": "2026-11-12T06:22:31Z",
-      "days_idle": 15,
+      "days_idle": 16,
       "is_gfi": true,
       "is_meta": false,
       "labels": [
@@ -10521,7 +10521,7 @@
       "assignees": [],
       "comment_claimed_by": null,
       "created_at": "2026-11-13T08:00:42Z",
-      "days_idle": 16,
+      "days_idle": 17,
       "is_gfi": false,
       "is_meta": false,
       "labels": [
@@ -10633,7 +10633,7 @@
       "assignees": [],
       "comment_claimed_by": null,
       "created_at": "2026-11-14T09:53:23Z",
-      "days_idle": 15,
+      "days_idle": 16,
       "is_gfi": false,
       "is_meta": false,
       "labels": [
@@ -10912,7 +10912,7 @@
       "assignees": [],
       "comment_claimed_by": null,
       "created_at": "2026-11-16T16:49:04Z",
-      "days_idle": 13,
+      "days_idle": 14,
       "is_gfi": false,
       "is_meta": false,
       "labels": [
@@ -11299,7 +11299,7 @@
       ],
       "comment_claimed_by": null,
       "created_at": "2026-11-19T05:08:29Z",
-      "days_idle": 11,
+      "days_idle": 0,
       "is_gfi": false,
       "is_meta": false,
       "labels": [
@@ -11315,7 +11315,7 @@
       },
       "status": "in_progress",
       "title": "[KnownFPClass] Add toUnsignedRange/toSignedRange/toSignMagnitudeRange",
-      "updated_at": "2026-11-19T05:15:32Z",
+      "updated_at": "2026-11-30T16:15:34Z",
       "url": "https://github.com/llvm/llvm-project/issues/244102"
     },
     "244131": {
@@ -12303,8 +12303,10 @@
       "notified_stale": false,
       "number": 246307,
       "open_sub_issues": 0,
-      "prs": {},
-      "status": "active",
+      "prs": {
+        "247233": "OPEN"
+      },
+      "status": "in_progress",
       "title": "[llvm-mca][x86] Add missing sha512 instructions tests",
       "updated_at": "2026-11-28T14:35:33Z",
       "url": "https://github.com/llvm/llvm-project/issues/246307"
@@ -13024,6 +13026,6 @@
       "url": "https://github.com/llvm/llvm-project/issues/247218"
     }
   },
-  "last_scan": "2026-11-30 16:00 UTC",
+  "last_scan": "2026-11-30 16:59 UTC",
   "last_update_id": 0
 }
