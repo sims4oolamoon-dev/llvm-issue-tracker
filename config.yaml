@@ -1,9 +1,11 @@
 repository: llvm/llvm-project
+timezone: Europe/Berlin
+daily_summary_hour: 23
 
 scan_interval_minutes: 30
 historical_daily_limit: 5
-historical_lookback_days: 730
-historical_min_age_days: 14
+historical_lookback_days: 1095
+historical_min_age_days: 365
 historical_candidate_pool: 100
 historical_query_filter: 'label:"good first issue"'
 bootstrap_mode: true
@@ -11,6 +13,7 @@ bootstrap_mode: true
 min_score_new: 40
 min_score_historical: 48
 later_snooze_days: 7
+prune_filtered_days: 60
 
 good_first_issue_labels:
   - good first issue
@@ -23,6 +26,7 @@ medium_labels:
 categories:
   compiler_security:
     display: "Compiler Security & Hardening"
+    emoji: "🛡️"
     priority: 1.30
     labels:
       - compiler-rt
@@ -46,6 +50,7 @@ categories:
 
   backend_tools:
     display: "Target Modeling & Tools"
+    emoji: "⚙️"
     priority: 1.25
     labels:
       - tools:llvm-mca
@@ -65,6 +70,7 @@ categories:
 
   clang_static_analysis:
     display: "Clang Static Analysis"
+    emoji: "🔍"
     priority: 1.25
     labels:
       - clang-tidy
@@ -83,6 +89,7 @@ categories:
 
   llvm_optimizations:
     display: "LLVM Optimizations"
+    emoji: "⚡"
     priority: 1.00
     labels:
       - llvm:transforms
@@ -113,3 +120,6 @@ claim_phrases:
   - "sent a patch"
   - "working on a fix"
   - "claimed"
+  - "duplicate of #"
+  - "already fixed"
+  - "fixed by #"
