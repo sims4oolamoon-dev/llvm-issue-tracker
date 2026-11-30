@@ -1,0 +1,117 @@
+repository: llvm/llvm-project
+
+scan_interval_minutes: 30
+telegram_poll_interval_minutes: 5
+historical_daily_limit: 5
+historical_lookback_days: 730
+historical_min_age_days: 14
+historical_candidate_pool: 80
+bootstrap_mode: true
+
+min_score_new: 45
+min_score_historical: 55
+later_snooze_days: 7
+
+good_first_issue_labels:
+  - good first issue
+  - good-first-issue
+  - good first issue (easy)
+medium_labels:
+  - medium
+  - medium difficulty
+
+# Categories are deliberately keyword-based as well as label-based.
+# Edit these as you learn which LLVM components you want to prioritize.
+categories:
+  compiler_security:
+    display: "Compiler Security & Hardening"
+    priority: 1.30
+    labels: ["compiler-rt", "sanitizers", "cfi", "security"]
+    keywords:
+      - sanitizer
+      - sanitizers
+      - compiler-rt
+      - control flow integrity
+      - cfi
+      - hardening
+      - instrumentation
+      - shadow call stack
+      - safe stack
+      - address sanitizer
+      - memory sanitizer
+      - undefinedbehavior sanitizer
+  backend_tools:
+    display: "Target Modeling & Tools"
+    priority: 1.25
+    labels: ["llvm-mca", "tablegen", "mc", "llvm:mc"]
+    keywords:
+      - llvm-mca
+      - tablegen
+      - scheduling model
+      - sched model
+      - instruction itinerary
+      - instruction scheduling
+      - llvm-mc
+      - mc layer
+      - subtarget
+      - latency
+      - throughput
+      - resource model
+  clang_static_analysis:
+    display: "Clang Static Analysis"
+    priority: 1.25
+    labels: ["clang-tidy", "clang:diagnostics", "clang:static analyzer"]
+    keywords:
+      - clang-tidy
+      - clang tidy
+      - clang static analyzer
+      - static analyzer
+      - clang:diagnostics
+      - diagnostic
+      - checker
+      - bugprone-
+      - readability-
+      - performance-
+  llvm_optimizations:
+    display: "LLVM Optimizations"
+    priority: 1.00
+    labels: ["llvm:transforms", "llvm:analysis", "llvm:core"]
+    keywords:
+      - instcombine
+      - instruction combining
+      - scalar evolution
+      - scev
+      - loop vectorizer
+      - loop unroll
+      - optimization
+      - llvm ir
+      - transform
+  other_llvm:
+    display: "Other LLVM"
+    priority: 0.85
+    labels: ["mlir", "clang", "lld", "lldb", "flang"]
+    keywords:
+      - mlir
+      - lld
+      - lldb
+      - flang
+      - clang frontend
+      - codegen
+      - code generation
+      - ir
+      - compiler
+
+# Text patterns are signals only. They are never treated as proof.
+claim_phrases:
+  - "i'll take this"
+  - "i will take this"
+  - "working on this"
+  - "i am working on this"
+  - "i'm working on this"
+  - "i have a patch"
+  - "sent a patch"
+  - "working on a fix"
+  - "claimed"
+
+# Avoid overly aggressive rejection: an open PR or explicit duplicate marker
+# is a hard exclusion; ambiguous signals are shown as uncertain.
