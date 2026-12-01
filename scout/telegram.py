@@ -10,6 +10,18 @@ def format_date(iso_str):
     return f"{dt.day} {dt.strftime('%b %Y')}"
 
 
+def format_type_badge(issue_type):
+    t = (issue_type or "Unset").strip()
+    low = t.lower()
+    if low == "task":
+        return "📌 Task"
+    if low == "bug":
+        return "🐞 Bug"
+    if low == "feature":
+        return "✨ Feature"
+    return f"🏷️ {t}"
+
+
 class Telegram:
     def __init__(self, token, chat_id, dry_run=False):
         self.token = token
@@ -32,10 +44,14 @@ class Telegram:
         number = issue["number"]
         url = issue["html_url"]
         created_str = format_date(issue.get("created_at"))
-
         is_gfi = evaluation.get("is_good_first_issue", False)
+        is_task = evaluation.get("is_task_type", False)
+
         if is_gfi:
             header_badge = f"🌱 <b>{source} • GOOD FIRST ISSUE: LLVM #{number}</b>"
+        elif is_task:
+            prefix = "📌" if source == "NEW ISSUE" else "🕰️"
+            header_badge = f"{prefix} <b>{source} • TASK: LLVM #{number}</b>"
         else:
             prefix = "🆕" if source == "NEW ISSUE" else "🕰️"
             header_badge = f"{prefix} <b>{source}: LLVM #{number}</b>"
@@ -46,6 +62,7 @@ class Telegram:
         else:
             cats = "📦 General LLVM"
 
+        type_display = format_type_badge(evaluation.get("issue_type"))
         avail = evaluation.get("availability", "uncertain")
         avail_reason = evaluation.get("availability_reason", "")
         avail_icon = "✅" if avail == "likely available" else ("⚠️" if avail == "uncertain" else "🔒")
@@ -61,7 +78,7 @@ class Telegram:
             f"<a href=\"{url}\">{escape(issue.get('title', '(untitled)'))}</a>\n"
             f"📅 <b>Created:</b> {escape(created_str)}\n\n"
             f"{snippet_block}"
-            f"<b>Score:</b> {evaluation['score']}/100\n"
+            f"<b>Type:</b> {escape(type_display)}  |  <b>Score:</b> {evaluation['score']}/100\n"
             f"<b>Area:</b> {escape(cats)}\n"
             f"<b>Difficulty:</b> {escape(evaluation.get('difficulty', 'Unknown'))}\n"
             f"<b>Availability:</b> {escape(avail_line)}\n"
