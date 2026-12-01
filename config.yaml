@@ -7,14 +7,21 @@ historical_daily_limit: 5
 historical_lookback_days: 1095
 historical_min_age_days: 365
 historical_candidate_pool: 100
-historical_query_filter: 'label:"good first issue"'
+historical_query_filter: "type:Task"
 bootstrap_mode: true
+
+# All new Good First Issues bypass min_score_new and type checks.
+# New Task issues must have type "Task" and meet min_score_new (unless new_task_require_score is false).
+require_task_type_for_new: true
+new_task_require_score: true
+require_task_type_historical: true
 
 min_score_new: 40
 min_score_historical: 48
 later_snooze_days: 7
 prune_filtered_days: 60
 
+good_first_issue_search_label: "good first issue"
 good_first_issue_labels:
   - good first issue
   - good-first-issue
