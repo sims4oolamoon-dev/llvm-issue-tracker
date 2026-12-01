@@ -24,6 +24,15 @@ def is_bot_comment(comment):
     return user.get("type") == "Bot" or login.endswith("[bot]") or login == "llvmbot"
 
 
+def extract_issue_type(issue):
+    raw_type = issue.get("type")
+    if isinstance(raw_type, dict):
+        return (raw_type.get("name") or "").strip()
+    if isinstance(raw_type, str):
+        return raw_type.strip()
+    return ""
+
+
 def extract_snippet(body, max_len=140):
     if not body:
         return ""
@@ -47,6 +56,9 @@ def evaluate(bundle, cfg):
     body = issue.get("body") or ""
     labels = [x.get("name", "") for x in issue.get("labels", [])]
     label_text = [norm(x) for x in labels]
+
+    issue_type = extract_issue_type(issue)
+    is_task = norm(issue_type) == "task" or "type:task" in label_text
 
     comments = bundle.get("comments", [])
     human_comments = [c for c in comments if not is_bot_comment(c)]
@@ -84,6 +96,8 @@ def evaluate(bundle, cfg):
         add(round(20 * priority), "matches an area of interest")
     if is_gfi:
         add(22, "Good First Issue label")
+    if is_task:
+        add(8, "Task issue type")
     if any(x in label_text for x in map(norm, cfg.get("medium_labels", []))):
         add(15, "Medium difficulty label")
 
@@ -115,6 +129,8 @@ def evaluate(bundle, cfg):
             "availability": "uncertain",
             "categories": categories,
             "is_good_first_issue": is_gfi,
+            "is_task_type": is_task,
+            "issue_type": issue_type or "Unset",
         }
 
     if active_or_merged_prs:
@@ -169,6 +185,8 @@ def evaluate(bundle, cfg):
         "availability_reason": availability_reason,
         "categories": categories,
         "is_good_first_issue": is_gfi,
+        "is_task_type": is_task,
+        "issue_type": issue_type or "Unset",
         "difficulty": difficulty,
         "snippet": extract_snippet(body),
         "assignees": [a.get("login") for a in assignees],
