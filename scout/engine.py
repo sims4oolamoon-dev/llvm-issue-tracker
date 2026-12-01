@@ -210,6 +210,7 @@ def _resurface_snoozed(cfg, gh, tg, store, now_utc, today_local):
                 "decision": "pending",
                 "snoozed_until": None,
                 "is_good_first_issue": ev["is_good_first_issue"],
+                "is_task_type": ev["is_task_type"],
                 "category": [c["name"] for c in ev["categories"]],
                 "category_keys": [c["key"] for c in ev["categories"]],
                 "resurfaced_local_date": today_local,
@@ -239,6 +240,7 @@ def _send_daily_wrapup_if_due(cfg, tg, store, now_local):
         tg.send_text(f"🌙 <b>Daily Wrap-up ({date_label})</b>\nToday no new issues matched your filters.")
     else:
         gfi_count = sum(1 for r in new_today if r.get("is_good_first_issue"))
+        task_count = sum(1 for r in new_today if r.get("is_task_type"))
         area_lines = []
         for key, cat in cfg.get("categories", {}).items():
             cnt = sum(1 for r in new_today if key in (r.get("category_keys") or []))
@@ -248,11 +250,126 @@ def _send_daily_wrapup_if_due(cfg, tg, store, now_local):
         header = (
             f"🌙 <b>Daily Wrap-up ({date_label})</b>\n"
             f"<b>{len(new_today)}</b> new issue{'s' if len(new_today) != 1 else ''} today "
-            f"(<b>{gfi_count}</b> 🌱 Good First Issue{'s' if gfi_count != 1 else ''})\n\n"
+            f"(<b>{gfi_count}</b> 🌱 Good First Issue{'s' if gfi_count != 1 else ''}, "
+            f"<b>{task_count}</b> 📌 Task{'s' if task_count != 1 else ''})\n\n"
         )
         tg.send_text(header + "\n".join(area_lines))
 
     store.state["last_daily_summary_day"] = today_local
+
+
+def _discover_new_good_first_issues(cfg, gh, tg, store, since, today_local, batch_id):
+    since_str = since.strftime("%Y-%m-%dT%H:%M:%S")
+    gfi_label = cfg.get("good_first_issue_search_label", "good first issue")
+    repo = cfg["repository"]
+
+    # Catch both newly created GFIs and existing issues newly labeled as GFI.
+    created_q = f'repo:{repo} is:issue is:open label:"{gfi_label}" created:>={since_str}'
+    updated_q = f'repo:{repo} is:issue is:open label:"{gfi_label}" updated:>={since_str}'
+
+    seen_in_run = set()
+    candidates = []
+    for query in (created_q, updated_q):
+        for item in gh.search_issues(query, per_page=100, pages=2, sort="created", order="desc"):
+            num = item["number"]
+            if num not in seen_in_run:
+                seen_in_run.add(num)
+                candidates.append(item)
+
+    for item in candidates:
+        number = item["number"]
+        if item.get("pull_request") or store.was_sent(number):
+            continue
+        try:
+            bundle = gh.issue_bundle(item)
+            ev = evaluate(bundle, cfg)
+            if ev["reject"] or not ev["is_good_first_issue"]:
+                continue
+            if ev["availability"] == "claimed":
+                continue
+            tg.send_issue(bundle["issue"], ev, "NEW ISSUE")
+            store.record(number, {
+                "title": item.get("title"),
+                "url": item.get("html_url"),
+                "source": "new",
+                "filtered": False,
+                "score": ev["score"],
+                "decision": "pending",
+                "batch_id": batch_id,
+                "sent_local_date": today_local,
+                "is_good_first_issue": True,
+                "is_task_type": ev["is_task_type"],
+                "category": [c["name"] for c in ev["categories"]],
+                "category_keys": [c["key"] for c in ev["categories"]],
+            })
+        except Exception as exc:
+            print(f"Failed evaluating new Good First Issue #{number}: {exc}")
+
+
+def _discover_new_task_issues(cfg, gh, tg, store, since, today_local, batch_id):
+    since_str = since.strftime("%Y-%m-%dT%H:%M:%S")
+    repo = cfg["repository"]
+    require_task = cfg.get("require_task_type_for_new", True)
+    require_score = cfg.get("new_task_require_score", True)
+
+    type_clause = "type:Task " if require_task else ""
+    query = f"repo:{repo} is:issue is:open {type_clause}created:>={since_str}"
+    candidates = gh.search_issues(query, per_page=100, pages=2, sort="created", order="desc")
+
+    for item in candidates:
+        number = item["number"]
+        if item.get("pull_request") or store.seen(number):
+            continue
+        try:
+            bundle = gh.issue_bundle(item)
+            ev = evaluate(bundle, cfg)
+            if ev["reject"]:
+                store.record(number, {
+                    "title": item.get("title"),
+                    "url": item.get("html_url"),
+                    "source": "new",
+                    "filtered": True,
+                    "score": ev["score"],
+                })
+                continue
+            if require_task and not ev["is_task_type"]:
+                store.record(number, {
+                    "title": item.get("title"),
+                    "url": item.get("html_url"),
+                    "source": "new",
+                    "filtered": True,
+                    "score": ev["score"],
+                })
+                continue
+            if require_score and ev["score"] < cfg["min_score_new"]:
+                store.record(number, {
+                    "title": item.get("title"),
+                    "url": item.get("html_url"),
+                    "source": "new",
+                    "filtered": True,
+                    "score": ev["score"],
+                })
+                continue
+            if ev["availability"] == "claimed":
+                continue
+
+            tg.send_issue(bundle["issue"], ev, "NEW ISSUE")
+            store.record(number, {
+                "title": item.get("title"),
+                "url": item.get("html_url"),
+                "source": "new",
+                "filtered": False,
+                "score": ev["score"],
+                "decision": "pending",
+                "batch_id": batch_id,
+                "sent_local_date": today_local,
+                "is_good_first_issue": ev["is_good_first_issue"],
+                "is_task_type": ev["is_task_type"],
+                "category": [c["name"] for c in ev["categories"]],
+                "category_keys": [c["key"] for c in ev["categories"]],
+            })
+        except Exception as exc:
+            print(f"Failed evaluating new Task issue #{number}: {exc}")
 
 
 def run_discovery(cfg, gh, tg, store, force=False):
@@ -272,47 +389,21 @@ def run_discovery(cfg, gh, tg, store, force=False):
             store.state["last_new_scan"] = iso(now_utc)
         else:
             since = isoparse(last_scan) if last_scan else now_utc - timedelta(minutes=cfg["scan_interval_minutes"])
-            query = f"repo:{cfg['repository']} is:issue is:open created:>={since.strftime('%Y-%m-%dT%H:%M:%S')}"
-            candidates = gh.search_issues(query, per_page=100, pages=2, sort="created", order="desc")
             new_batch_id = f"{today_local}:new:{now_utc.strftime('%H%M')}"
-            for item in candidates:
-                if item.get("pull_request") or store.seen(item["number"]):
-                    continue
-                try:
-                    bundle = gh.issue_bundle(item)
-                    ev = evaluate(bundle, cfg)
-                    if ev["reject"] or ev["score"] < cfg["min_score_new"]:
-                        store.record(item["number"], {
-                            "title": item.get("title"),
-                            "url": item.get("html_url"),
-                            "source": "new",
-                            "filtered": True,
-                            "score": ev["score"],
-                        })
-                        continue
-                    if ev["availability"] == "claimed":
-                        continue
-                    tg.send_issue(bundle["issue"], ev, "NEW ISSUE")
-                    store.record(item["number"], {
-                        "title": item.get("title"),
-                        "url": item.get("html_url"),
-                        "source": "new",
-                        "score": ev["score"],
-                        "decision": "pending",
-                        "batch_id": new_batch_id,
-                        "sent_local_date": today_local,
-                        "is_good_first_issue": ev["is_good_first_issue"],
-                        "category": [c["name"] for c in ev["categories"]],
-                        "category_keys": [c["key"] for c in ev["categories"]],
-                    })
-                except Exception as exc:
-                    print(f"Failed evaluating issue #{item.get('number')}: {exc}")
+            # 1) Send ALL new Good First Issues first (deduplicated via store.was_sent).
+            _discover_new_good_first_issues(cfg, gh, tg, store, since, today_local, new_batch_id)
+            # 2) Send new issues with type "Task".
+            _discover_new_task_issues(cfg, gh, tg, store, since, today_local, new_batch_id)
             store.state["last_new_scan"] = iso(now_utc)
 
     if store.state.get("last_historical_day") != today_local:
         oldest = (now_utc - timedelta(days=cfg["historical_lookback_days"])).date().isoformat()
         newest = (now_utc - timedelta(days=cfg["historical_min_age_days"])).date().isoformat()
+        require_task_hist = cfg.get("require_task_type_historical", True)
         extra_filter = (cfg.get("historical_query_filter") or "").strip()
+        if require_task_hist and "type:task" not in extra_filter.lower():
+            extra_filter = f"type:Task {extra_filter}".strip()
+
         query = (
             f"repo:{cfg['repository']} is:issue is:open created:{oldest}..{newest} no:assignee"
             + (f" {extra_filter}" if extra_filter else "")
@@ -344,6 +435,15 @@ def run_discovery(cfg, gh, tg, store, force=False):
                         "score": ev["score"],
                     })
                     continue
+                if require_task_hist and not ev["is_task_type"]:
+                    store.record(item["number"], {
+                        "title": item.get("title"),
+                        "url": item.get("html_url"),
+                        "source": "historical",
+                        "filtered": True,
+                        "score": ev["score"],
+                    })
+                    continue
                 if ev["availability"] == "claimed":
                     continue
                 tg.send_issue(bundle["issue"], ev, "OLDER ISSUE")
@@ -351,11 +451,13 @@ def run_discovery(cfg, gh, tg, store, force=False):
                     "title": item.get("title"),
                     "url": item.get("html_url"),
                     "source": "historical",
+                    "filtered": False,
                     "score": ev["score"],
                     "decision": "pending",
                     "batch_id": hist_batch_id,
                     "sent_local_date": today_local,
                     "is_good_first_issue": ev["is_good_first_issue"],
+                    "is_task_type": ev["is_task_type"],
                     "category": [c["name"] for c in ev["categories"]],
                     "category_keys": [c["key"] for c in ev["categories"]],
                 })
