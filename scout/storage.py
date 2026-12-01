@@ -95,6 +95,10 @@ class GistStore:
     def seen(self, number):
         return str(number) in self.state.get("issues", {})
 
+    def was_sent(self, number):
+        rec = self.state.get("issues", {}).get(str(number))
+        return bool(rec) and not rec.get("filtered", False)
+
     def prune_filtered(self, max_age_days=60):
         cutoff = datetime.now(timezone.utc) - timedelta(days=max_age_days)
         issues = self.state.get("issues", {})
