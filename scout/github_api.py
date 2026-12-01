@@ -74,8 +74,8 @@ class GitHub:
 
     def issue_bundle(self, item):
         number = item["number"]
-        # Reuse the search item payload when full issue fields are already present.
-        if "title" in item and "labels" in item:
+        # /search/issues items often omit native issue "type"; fetch full details if missing.
+        if "title" in item and "labels" in item and "type" in item:
             details = item
         else:
             details = self.issue_details(number)
